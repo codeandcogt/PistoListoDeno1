@@ -1,0 +1,337 @@
+---
+---
+
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Medidor de Peso</title>
+  </head>
+  <body class="bg-gray-50 min-h-screen">
+    <div class="container mx-auto px-4 py-8">
+      <header class="text-center mb-8">
+        <h1 class="text-4xl font-bold text-blue-600 mb-2">Medidor de Peso</h1>
+        <p class="text-gray-600">Registra y visualiza tu progreso de peso</p>
+      </header>
+
+      <div class="grid md:grid-cols-2 gap-8 max-w-6xl mx-auto">
+        <!-- Formulario de registro -->
+        <div class="bg-white rounded-lg shadow-md p-6">
+          <h2 class="text-2xl font-semibold text-gray-800 mb-4">Registrar Peso</h2>
+          <form id="weightForm" class="space-y-4">
+            <div>
+              <label for="weight" class="block text-sm font-medium text-gray-700 mb-1">
+                Peso (kg)
+              </label>
+              <input
+                type="number"
+                id="weight"
+                step="0.1"
+                min="1"
+                max="500"
+                required
+                class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                placeholder="Ej: 70.5"
+              />
+            </div>
+            
+            <div>
+              <label for="date" class="block text-sm font-medium text-gray-700 mb-1">
+                Fecha
+              </label>
+              <input
+                type="date"
+                id="date"
+                required
+                class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+              />
+            </div>
+
+            <div>
+              <label for="notes" class="block text-sm font-medium text-gray-700 mb-1">
+                Notas (opcional)
+              </label>
+              <textarea
+                id="notes"
+                rows="3"
+                class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                placeholder="Ej: Después del ejercicio, en ayunas..."
+              ></textarea>
+            </div>
+
+            <button
+              type="submit"
+              class="w-full bg-blue-600 text-white py-2 px-4 rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200"
+            >
+              Registrar Peso
+            </button>
+          </form>
+        </div>
+
+        <!-- Estadísticas y gráfico -->
+        <div class="space-y-6">
+          <!-- Estadísticas -->
+          <div class="bg-white rounded-lg shadow-md p-6">
+            <h2 class="text-2xl font-semibold text-gray-800 mb-4">Estadísticas</h2>
+            <div class="grid grid-cols-2 gap-4">
+              <div class="text-center p-4 bg-blue-50 rounded-lg">
+                <div class="text-2xl font-bold text-blue-600" id="currentWeight">--</div>
+                <div class="text-sm text-gray-600">Peso Actual</div>
+              </div>
+              <div class="text-center p-4 bg-green-50 rounded-lg">
+                <div class="text-2xl font-bold text-green-600" id="weightChange">--</div>
+                <div class="text-sm text-gray-600">Cambio Total</div>
+              </div>
+              <div class="text-center p-4 bg-purple-50 rounded-lg">
+                <div class="text-2xl font-bold text-purple-600" id="avgWeight">--</div>
+                <div class="text-sm text-gray-600">Peso Promedio</div>
+              </div>
+              <div class="text-center p-4 bg-orange-50 rounded-lg">
+                <div class="text-2xl font-bold text-orange-600" id="totalRecords">0</div>
+                <div class="text-sm text-gray-600">Registros</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Gráfico simple -->
+          <div class="bg-white rounded-lg shadow-md p-6">
+            <h2 class="text-2xl font-semibold text-gray-800 mb-4">Progreso</h2>
+            <canvas id="weightChart" width="400" height="200" class="w-full"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Lista de registros -->
+      <div class="mt-8 bg-white rounded-lg shadow-md p-6 max-w-6xl mx-auto">
+        <h2 class="text-2xl font-semibold text-gray-800 mb-4">Historial de Registros</h2>
+        <div id="recordsList" class="space-y-2">
+          <p class="text-gray-500 text-center py-8">No hay registros aún. ¡Agrega tu primer peso!</p>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      class WeightTracker {
+        constructor() {
+          this.weights = this.loadWeights();
+          this.init();
+        }
+
+        init() {
+          // Configurar fecha actual por defecto
+          document.getElementById('date').valueAsDate = new Date();
+          
+          // Event listeners
+          document.getElementById('weightForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            this.addWeight();
+          });
+
+          // Renderizar datos iniciales
+          this.updateUI();
+        }
+
+        loadWeights() {
+          // En un proyecto real, usarías localStorage o una base de datos
+          // Para esta demo, comenzamos con algunos datos de ejemplo
+          return [
+            { weight: 75.2, date: '2024-08-15', notes: 'Inicio del seguimiento' },
+            { weight: 74.8, date: '2024-08-22', notes: 'Después de una semana de ejercicio' },
+            { weight: 74.5, date: '2024-08-29', notes: 'Progreso constante' }
+          ];
+        }
+
+        saveWeights() {
+          // En un proyecto real, aquí guardarías en localStorage o enviarías a un servidor
+          console.log('Weights saved:', this.weights);
+        }
+
+        addWeight() {
+          const weight = parseFloat(document.getElementById('weight').value);
+          const date = document.getElementById('date').value;
+          const notes = document.getElementById('notes').value;
+
+          if (!weight || !date) {
+            alert('Por favor completa los campos obligatorios');
+            return;
+          }
+
+          const newRecord = {
+            weight: weight,
+            date: date,
+            notes: notes,
+            id: Date.now()
+          };
+
+          this.weights.push(newRecord);
+          this.weights.sort((a, b) => new Date(a.date) - new Date(b.date));
+          this.saveWeights();
+          this.updateUI();
+
+          // Limpiar formulario
+          document.getElementById('weightForm').reset();
+          document.getElementById('date').valueAsDate = new Date();
+        }
+
+        deleteWeight(id) {
+          this.weights = this.weights.filter(w => w.id !== id);
+          this.saveWeights();
+          this.updateUI();
+        }
+
+        updateUI() {
+          this.updateStats();
+          this.updateChart();
+          this.updateRecordsList();
+        }
+
+        updateStats() {
+          if (this.weights.length === 0) {
+            document.getElementById('currentWeight').textContent = '--';
+            document.getElementById('weightChange').textContent = '--';
+            document.getElementById('avgWeight').textContent = '--';
+            document.getElementById('totalRecords').textContent = '0';
+            return;
+          }
+
+          const sortedWeights = [...this.weights].sort((a, b) => new Date(a.date) - new Date(b.date));
+          const currentWeight = sortedWeights[sortedWeights.length - 1].weight;
+          const firstWeight = sortedWeights[0].weight;
+          const weightChange = currentWeight - firstWeight;
+          const avgWeight = this.weights.reduce((sum, w) => sum + w.weight, 0) / this.weights.length;
+
+          document.getElementById('currentWeight').textContent = `${currentWeight} kg`;
+          document.getElementById('weightChange').textContent = `${weightChange >= 0 ? '+' : ''}${weightChange.toFixed(1)} kg`;
+          document.getElementById('avgWeight').textContent = `${avgWeight.toFixed(1)} kg`;
+          document.getElementById('totalRecords').textContent = this.weights.length;
+
+          // Cambiar color del cambio de peso
+          const changeElement = document.getElementById('weightChange');
+          if (weightChange > 0) {
+            changeElement.className = 'text-2xl font-bold text-red-600';
+          } else if (weightChange < 0) {
+            changeElement.className = 'text-2xl font-bold text-green-600';
+          } else {
+            changeElement.className = 'text-2xl font-bold text-gray-600';
+          }
+        }
+
+        updateChart() {
+          const canvas = document.getElementById('weightChart');
+          const ctx = canvas.getContext('2d');
+          
+          // Limpiar canvas
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+          if (this.weights.length === 0) return;
+
+          const sortedWeights = [...this.weights].sort((a, b) => new Date(a.date) - new Date(b.date));
+          const minWeight = Math.min(...sortedWeights.map(w => w.weight)) - 1;
+          const maxWeight = Math.max(...sortedWeights.map(w => w.weight)) + 1;
+          const weightRange = maxWeight - minWeight;
+
+          const margin = 40;
+          const chartWidth = canvas.width - 2 * margin;
+          const chartHeight = canvas.height - 2 * margin;
+
+          // Dibujar ejes
+          ctx.strokeStyle = '#e5e7eb';
+          ctx.lineWidth = 1;
+          
+          // Eje Y
+          ctx.beginPath();
+          ctx.moveTo(margin, margin);
+          ctx.lineTo(margin, canvas.height - margin);
+          ctx.stroke();
+
+          // Eje X
+          ctx.beginPath();
+          ctx.moveTo(margin, canvas.height - margin);
+          ctx.lineTo(canvas.width - margin, canvas.height - margin);
+          ctx.stroke();
+
+          // Dibujar línea de peso
+          if (sortedWeights.length > 1) {
+            ctx.strokeStyle = '#3b82f6';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+
+            sortedWeights.forEach((record, index) => {
+              const x = margin + (index / (sortedWeights.length - 1)) * chartWidth;
+              const y = canvas.height - margin - ((record.weight - minWeight) / weightRange) * chartHeight;
+
+              if (index === 0) {
+                ctx.moveTo(x, y);
+              } else {
+                ctx.lineTo(x, y);
+              }
+            });
+
+            ctx.stroke();
+          }
+
+          // Dibujar puntos
+          ctx.fillStyle = '#3b82f6';
+          sortedWeights.forEach((record, index) => {
+            const x = margin + (index / (sortedWeights.length - 1 || 1)) * chartWidth;
+            const y = canvas.height - margin - ((record.weight - minWeight) / weightRange) * chartHeight;
+
+            ctx.beginPath();
+            ctx.arc(x, y, 4, 0, 2 * Math.PI);
+            ctx.fill();
+          });
+
+          // Etiquetas del eje Y
+          ctx.fillStyle = '#6b7280';
+          ctx.font = '12px sans-serif';
+          ctx.textAlign = 'right';
+          
+          for (let i = 0; i <= 4; i++) {
+            const weight = minWeight + (weightRange * i / 4);
+            const y = canvas.height - margin - (i / 4) * chartHeight;
+            ctx.fillText(`${weight.toFixed(1)}kg`, margin - 10, y + 4);
+          }
+        }
+
+        updateRecordsList() {
+          const container = document.getElementById('recordsList');
+          
+          if (this.weights.length === 0) {
+            container.innerHTML = '<p class="text-gray-500 text-center py-8">No hay registros aún. ¡Agrega tu primer peso!</p>';
+            return;
+          }
+
+          const sortedWeights = [...this.weights].sort((a, b) => new Date(b.date) - new Date(a.date));
+
+          container.innerHTML = sortedWeights.map(record => `
+            <div class="flex items-center justify-between p-4 border border-gray-200 rounded-lg hover:bg-gray-50">
+              <div class="flex-1">
+                <div class="flex items-center space-x-4">
+                  <span class="text-lg font-semibold text-blue-600">${record.weight} kg</span>
+                  <span class="text-gray-600">${new Date(record.date).toLocaleDateString('es-ES')}</span>
+                </div>
+                ${record.notes ? `<p class="text-sm text-gray-500 mt-1">${record.notes}</p>` : ''}
+              </div>
+              ${record.id ? `
+                <button
+                  onclick="weightTracker.deleteWeight(${record.id})"
+                  class="text-red-500 hover:text-red-700 p-2"
+                  title="Eliminar registro"
+                >
+                  ✕
+                </button>
+              ` : ''}
+            </div>
+          `).join('');
+        }
+      }
+
+      // Inicializar la aplicación
+      const weightTracker = new WeightTracker();
+      
+      // Hacer disponible globalmente para los event handlers
+      window.weightTracker = weightTracker;
+    </script>
+  </body>
+</html>
